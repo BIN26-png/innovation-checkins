@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Innovation Check-Ins</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F3A5F'/%3E%3Cpath d='M5 17h5l3-7 5 13 3-6h6' fill='none' stroke='%2373D2C9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M5 17h5l3-7 5 13 3-6h6"/></svg>
+      <div>
+        <h1>Innovation Check-Ins</h1>
+        <small>Weekly status &amp; emerging-tech updates</small>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab active" data-view="form" aria-current="page">Submit check-in</button>
+      <button class="tab" data-view="dashboard">Dashboard <span id="countBadge" class="badge">0</span></button>
+    </nav>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main>
+    <!-- ============ CHECK-IN FORM ============ -->
+    <section id="view-form" class="view">
+      <div class="intro">
+        <h2>Your weekly check-in</h2>
+        <p>Takes about 5 minutes. Share what you worked on last week and any new AI tools or emerging technologies you tried. Everything you submit appears on the shared team dashboard.</p>
+      </div>
+
+      <form id="checkinForm" novalidate>
+        <fieldset class="card">
+          <legend>About you</legend>
+          <div class="grid3">
+            <label>Your name <span class="req">*</span>
+              <input name="name" id="name" autocomplete="name" maxlength="80" required placeholder="e.g. Ben Boyle" />
+            </label>
+            <label>Team or department <span class="req">*</span>
+              <input name="team" id="team" list="teamList" maxlength="80" required placeholder="Choose or type" />
+              <datalist id="teamList">
+                <option value="Development"></option>
+                <option value="Marketing"></option>
+                <option value="Analytics"></option>
+                <option value="HR"></option>
+                <option value="Operations"></option>
+                <option value="Innovation"></option>
+              </datalist>
+            </label>
+            <label>Week of <span class="req">*</span>
+              <input type="date" name="weekOf" id="weekOf" required />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend>Status update</legend>
+          <label>Weekly accomplishments <span class="req">*</span>
+            <span class="hint">What did you finish or make progress on last week?</span>
+            <textarea name="accomplishments" rows="4" maxlength="2000" required></textarea>
+          </label>
+          <label>Goals for the upcoming week <span class="req">*</span>
+            <span class="hint">What do you plan to get done next week?</span>
+            <textarea name="goals" rows="3" maxlength="2000" required></textarea>
+          </label>
+          <label>Major challenges / blockers <span class="req">*</span>
+            <span class="hint">Anything slowing you down? Write "None" if you're all clear.</span>
+            <textarea name="blockers" rows="3" maxlength="2000" required></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend>New tools or technologies evaluated this week</legend>
+          <p class="hint block">Add each AI tool, emerging technology or prototype you tried. Add as many as you like.</p>
+          <div id="toolList"></div>
+          <button type="button" id="addTool" class="ghost">+ Add another tool</button>
+        </fieldset>
+
+        <div id="formErrors" class="errors" role="alert" hidden></div>
+
+        <div class="actions">
+          <button type="reset" class="ghost">Clear form</button>
+          <button type="submit" id="submitBtn" class="primary">Submit check-in</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="view-dashboard" class="view" hidden>
+      <div class="dash-head">
+        <div>
+          <h2>Team dashboard</h2>
+          <p class="muted">All check-ins from every user, stored in a shared database. <span id="lastLoaded"></span></p>
+        </div>
+        <div class="dash-actions">
+          <button id="refreshBtn" class="ghost" title="Reload from the database">↻ Refresh</button>
+          <button id="exportCsv" class="primary">⤓ Export CSV</button>
+          <button id="exportJson" class="ghost">⤓ Export JSON</button>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="filters card">
+        <label>Search
+          <input id="fSearch" type="search" placeholder="Name, tool, keyword…" />
+        </label>
+        <label>Team
+          <select id="fTeam"><option value="">All teams</option></select>
+        </label>
+        <label>Week of
+          <select id="fWeek"><option value="">All weeks</option></select>
+        </label>
+      </div>
+
+      <div class="card table-card">
+        <h3>Weekly submissions <span class="muted" id="shownCount"></span></h3>
+        <p class="hint block">Select a row to see the full check-in.</p>
+        <div class="table-wrap">
+          <table id="entryTable">
+            <thead>
+              <tr>
+                <th>Week of</th><th>Name</th><th>Team</th><th>Accomplishments</th><th>Tools evaluated</th><th>Submitted</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="empty" hidden>No check-ins yet. Be the first to submit one!</div>
+      </div>
+
+      <div class="card">
+        <h3>Tools leaderboard</h3>
+        <p class="hint block">Every tool the team evaluated, ranked by average rating.</p>
+        <div class="table-wrap">
+          <table id="toolTable">
+            <thead><tr><th>Tool / technology</th><th>Times evaluated</th><th>Average rating</th><th>Evaluated by</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <template id="toolTpl">
+    <div class="tool">
+      <div class="tool-head">
+        <strong class="tool-num">Tool 1</strong>
+        <button type="button" class="remove" aria-label="Remove this tool">Remove</button>
+      </div>
+      <div class="grid2">
+        <label>Name of tool / tech <span class="req">*</span>
+          <input data-f="name" maxlength="80" placeholder="e.g. Google Flow" />
+        </label>
+        <label>Link <span class="opt">(optional)</span>
+          <input data-f="link" type="url" maxlength="300" placeholder="https://…" />
+        </label>
+      </div>
+      <label>Short description <span class="req">*</span>
+        <textarea data-f="description" rows="2" maxlength="500" placeholder="What is it, and what did you try with it?"></textarea>
+      </label>
+      <div class="rating-row">
+        <span>Your rating <span class="req">*</span></span>
+        <div class="stars" role="radiogroup" aria-label="Rating from 1 to 5 stars"></div>
+        <span class="rating-text muted">Not rated</span>
+      </div>
+    </div>
+  </template>
+</body>
+</html>

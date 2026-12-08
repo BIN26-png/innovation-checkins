@@ -1,0 +1,10 @@
+{
+  "name": "weekly-tech-checkin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Weekly status check-ins and emerging-tech evaluations for the innovation team.",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
