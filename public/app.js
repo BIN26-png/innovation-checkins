@@ -22,6 +22,13 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+// Partial-fill stars so averages like 4.5 show four and a half stars.
+const starBar = (avg) => {
+  const pct = Math.max(0, Math.min(100, (avg / 5) * 100));
+  return el('span', { class: 'starbar', role: 'img', 'aria-label': `${avg.toFixed(1)} out of 5 stars` },
+    el('span', { class: 'sb-base', text: '★★★★★' }),
+    el('span', { class: 'sb-fill', style: `width:${pct}%`, text: '★★★★★' }));
+};
 const fmtDate = (iso) => new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const fmtTime = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : null);
@@ -238,7 +245,7 @@ function renderDashboard() {
   $('#toolTable tbody').replaceChildren(...(rows.length ? rows.map((g) => el('tr', {},
     el('td', { 'data-label': 'Tool' }, g.link ? el('a', { href: g.link, target: '_blank', rel: 'noopener', text: g.name }) : el('span', { text: g.name })),
     el('td', { 'data-label': 'Times evaluated', text: String(g.ratings.length) }),
-    el('td', { 'data-label': 'Average rating' }, el('span', { class: 'chip-stars', text: stars(Math.round(g.avg)) }), ` ${g.avg.toFixed(1)}`),
+    el('td', { 'data-label': 'Average rating' }, starBar(g.avg), ` ${g.avg.toFixed(1)}`),
     el('td', { 'data-label': 'Evaluated by', class: 'muted', text: [...g.people].join(', ') }),
   )) : [el('tr', {}, el('td', { colspan: '4', class: 'muted', text: 'No tools yet.' }))]));
 }
