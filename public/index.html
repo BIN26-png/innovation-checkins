@@ -33,15 +33,15 @@
         <p>Takes about 5 minutes. Share what you worked on last week and any new AI tools or emerging technologies you tried. Everything you submit appears on the shared team dashboard.</p>
       </div>
 
-      <form id="checkinForm" novalidate>
+      <form id="checkinForm" novalidate autocomplete="off">
         <fieldset class="card">
           <legend>About you</legend>
           <div class="grid3">
             <label>Your name <span class="req">*</span>
-              <input name="name" id="name" autocomplete="name" maxlength="80" required placeholder="e.g. Ben Boyle" />
+              <input name="name" id="name" autocomplete="off" maxlength="80" required placeholder="e.g. John Doe" />
             </label>
             <label>Team or department <span class="req">*</span>
-              <input name="team" id="team" list="teamList" maxlength="80" required placeholder="Choose or type" />
+              <input name="team" id="team" list="teamList" autocomplete="off" maxlength="80" required placeholder="Choose or type" />
               <datalist id="teamList">
                 <option value="Development"></option>
                 <option value="Marketing"></option>

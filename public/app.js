@@ -33,12 +33,6 @@ const fmtDate = (iso) => new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')).
 const fmtTime = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : null);
 
-function mondayOf(d = new Date()) {
-  const m = new Date(d);
-  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
-}
-
 function toast(msg, kind = 'ok', ms = 4000) {
   const t = $('#toast');
   t.textContent = msg;
@@ -48,11 +42,8 @@ function toast(msg, kind = 'ok', ms = 4000) {
   toast.timer = setTimeout(() => (t.hidden = true), ms);
 }
 
-// Remembers name/team on this browser only, as a convenience.
-const remember = {
-  get(k) { try { return localStorage.getItem('checkins.' + k) || ''; } catch { return ''; } },
-  set(k, v) { try { localStorage.setItem('checkins.' + k, v); } catch { /* storage blocked: fine */ } },
-};
+// Clear values an older version of the app remembered, so every form starts clean.
+try { ['name', 'team'].forEach((k) => { localStorage.removeItem('pulse.' + k); localStorage.removeItem('checkins.' + k); }); } catch { /* storage blocked: fine */ }
 
 /* ---------- views ---------- */
 function show(view) {
@@ -105,13 +96,10 @@ function readTools() {
 
 /* ---------- form ---------- */
 function resetForm() {
-  const f = $('#checkinForm');
-  f.reset();
+  // Clear every field directly (the Clear form button's own reset is cancelled by our handler).
+  $$('#checkinForm input, #checkinForm textarea').forEach((i) => { i.value = ''; });
   $('#toolList').innerHTML = '';
   addTool();
-  f.name.value = remember.get('name');
-  f.team.value = remember.get('team');
-  f.weekOf.value = mondayOf();
   $('#formErrors').hidden = true;
 }
 
@@ -132,8 +120,6 @@ async function submitForm(e) {
       showErrors(data.errors || ['Something went wrong saving your check-in. Please try again.']);
       return;
     }
-    remember.set('name', payload.name.trim());
-    remember.set('team', payload.team.trim());
     resetForm();
     lastSavedId = data.id;
     show('dashboard');
