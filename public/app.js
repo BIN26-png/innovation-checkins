@@ -8,6 +8,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 let entries = [];
 let toolSeq = 0;
+let lastSavedId = null;
 
 /* ---------- small helpers ---------- */
 function el(tag, attrs = {}, ...children) {
@@ -31,13 +32,13 @@ function mondayOf(d = new Date()) {
   return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
 }
 
-function toast(msg, kind = 'ok') {
+function toast(msg, kind = 'ok', ms = 4000) {
   const t = $('#toast');
   t.textContent = msg;
   t.className = `toast ${kind}`;
   t.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.hidden = true), 4000);
+  toast.timer = setTimeout(() => (t.hidden = true), ms);
 }
 
 // Remembers name/team on this browser only, as a convenience.
@@ -127,8 +128,10 @@ async function submitForm(e) {
     remember.set('name', payload.name.trim());
     remember.set('team', payload.team.trim());
     resetForm();
-    toast(`Thanks ${data.name.split(' ')[0]}! Your check-in was saved.`);
+    lastSavedId = data.id;
     show('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast(`✓ Thanks ${data.name.split(' ')[0]}! Your check-in was saved and is now on the dashboard.`, 'ok', 7000);
   } catch {
     showErrors(['Could not reach the server. Check your connection and try again.']);
   } finally {
@@ -200,11 +203,11 @@ function renderDashboard() {
   tbody.replaceChildren();
   $('#emptyState').hidden = list.length > 0;
   for (const e of list) {
-    const row = el('tr', { class: 'entry-row', tabindex: '0', 'aria-expanded': 'false' },
+    const row = el('tr', { class: 'entry-row' + (e.id === lastSavedId ? ' new' : ''), tabindex: '0', 'aria-expanded': 'false' },
       el('td', { 'data-label': 'Week of', text: fmtDate(e.weekOf) }),
       el('td', { 'data-label': 'Name' }, el('strong', { text: e.name })),
       el('td', { 'data-label': 'Team' }, el('span', { class: 'pill', text: e.team })),
-      el('td', { 'data-label': 'Accomplishments', class: 'clip', text: e.accomplishments }),
+      el('td', { 'data-label': 'Accomplishments' }, el('div', { class: 'clip', text: e.accomplishments })),
       el('td', { 'data-label': 'Tools' }, ...e.tools.map((t) => el('span', { class: 'chip', title: `${t.rating}/5` }, `${t.name} `, el('span', { class: 'chip-stars', text: stars(t.rating) })))),
       el('td', { 'data-label': 'Submitted', class: 'muted', text: fmtTime(e.submittedAt) }),
     );
